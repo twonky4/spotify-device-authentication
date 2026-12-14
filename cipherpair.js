@@ -3,19 +3,19 @@
 const Shannon = require('shannon');
 
 function byteToBuffer(val) {
-	let buf = new Buffer(1);
+	let buf = Buffer.alloc(1);
 	buf.writeUInt8(val, 0);
 	return buf;
 }
 
 function shortToBuffer(val) {
-	let buf = new Buffer(2);
+	let buf = Buffer.alloc(2);
 	buf.writeUInt16BE(val, 0);
 	return buf;
 }
 
 function intToBuffer(val) {
-	let buf = new Buffer(4);
+	let buf = Buffer.alloc(4);
 	buf.writeUInt32BE(val, 0);
 	return buf;
 }
