@@ -3,11 +3,8 @@
 /*jslint node: true */
 'use strict';
 const protobuf = require("protobufjs");
-const request = require('request');
-const Promise = require('promise');
 const crypto = require('crypto');
 const net = require('net');
-const uuidv4 = require('uuid/v4');
 
 const Accumulator = require(__dirname + '/accumulator');
 const Keys = require(__dirname + '/keys');
@@ -37,19 +34,20 @@ const SystemInfo = Authentication.lookup('SystemInfo');
 const Os = Authentication.lookup('Os');
 const CpuFamily = Authentication.lookup('CpuFamily');
 const APWelcome = Authentication.lookup('APWelcome');
-const AuthFailure = Authentication.lookup('AuthFailure');
+const AuthFailure = KeyExchange.lookup('APLoginFailed');
+const ErrorCode = KeyExchange.lookup('ErrorCode');
 
 function getAccesPoints() {
-    return new Promise(function(resolve, reject) {
-    	request('https://apresolve.spotify.com', { json: true }, (err, res, body) => {
-            if (err) return reject(err);
-            try {
-                resolve(body.ap_list);
-            } catch(e) {
-                reject(e);
+    return fetch('https://apresolve.spotify.com')
+        .then(function(res) {
+            if (!res.ok) {
+                throw new Error('apresolve failed with HTTP ' + res.status);
             }
+            return res.json();
+        })
+        .then(function(body) {
+            return body.ap_list;
         });
-    });
 }
 
 function getClientHello(keys) {
@@ -81,7 +79,7 @@ function intToBuffer(val) {
 }
 
 function getLogin(server, username, password) {
-	let deviceId = uuidv4();
+	let deviceId = crypto.randomUUID();
 
 	return new Promise(function(resolve, reject) {
 		let keys = new Keys();
@@ -296,7 +294,7 @@ function getLogin(server, username, password) {
 		    	
 		        decodedMessage = AuthFailure.decode(packet.payloadBytes);
 
-				reject(decodedMessage);
+				reject(ErrorCode.valuesById[decodedMessage.errorCode] || 'unkown error code:' + decodedMessage.errorCode);
 
 				socket.end();
 				break;
